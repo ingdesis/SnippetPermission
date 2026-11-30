@@ -48,6 +48,16 @@ class ObservabilityTests {
 		assertThat(created).hasSize(36);
 	}
 
+	// Un requestId vacío o demasiado largo no se usa: se crea uno nuevo.
+	@Test
+	void aBlankOrTooLongRequestIdIsReplaced() throws Exception {
+		for (var invalid : new String[] {" ", "x".repeat(101)}) {
+			var created = mvc.perform(get("/permissions/snippets").header("X-Request-Id", invalid).with(TestUsers.ana()))
+					.andReturn().getResponse().getHeader("X-Request-Id");
+			assertThat(created).hasSize(36).isNotEqualTo(invalid);
+		}
+	}
+
 	@Test
 	void registeringAnOwnerIsLogged(CapturedOutput output) throws Exception {
 		var snippet = UUID.randomUUID();
