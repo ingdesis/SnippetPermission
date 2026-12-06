@@ -24,26 +24,34 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
-	static final String READ = "SCOPE_read:snippets";
-	static final String WRITE = "SCOPE_write:snippets";
+    static final String READ = "SCOPE_read:snippets";
+    static final String WRITE = "SCOPE_write:snippets";
 
-	@Bean
-	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-		http
-				.authorizeHttpRequests(requests -> requests
-						// El health lo usan los healthchecks de Docker, sin token.
-						.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-						// Leer: ¿puede leer o escribir? y los snippets accesibles.
-						.requestMatchers(HttpMethod.GET, "/**").hasAuthority(READ)
-						// Escribir: registrar owner, compartir y borrar permisos.
-						.anyRequest().hasAuthority(WRITE))
-				.oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()))
-				// Con tokens no hay sesión ni cookies, así que tampoco CSRF.
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.csrf(csrf -> csrf.disable())
-				// Usa el CorsConfigurationSource de CorsConfig. Responde el
-				// preflight (OPTIONS) antes de pedir el token.
-				.cors(withDefaults());
-		return http.build();
-	}
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(
+                        requests ->
+                                requests
+                                        // El health lo usan los healthchecks de Docker, sin token.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/actuator/health",
+                                                "/actuator/health/**")
+                                        .permitAll()
+                                        // Leer: ¿puede leer o escribir? y los snippets accesibles.
+                                        .requestMatchers(HttpMethod.GET, "/**")
+                                        .hasAuthority(READ)
+                                        // Escribir: registrar owner, compartir y borrar permisos.
+                                        .anyRequest()
+                                        .hasAuthority(WRITE))
+                .oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()))
+                // Con tokens no hay sesión ni cookies, así que tampoco CSRF.
+                .sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                // Usa el CorsConfigurationSource de CorsConfig. Responde el
+                // preflight (OPTIONS) antes de pedir el token.
+                .cors(withDefaults());
+        return http.build();
+    }
 }
