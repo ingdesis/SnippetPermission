@@ -4,12 +4,12 @@ package com.snippetsearcher.permissions.permission;
 // se compartió solo lee; cualquier otro, nada.
 public record Access(boolean canRead, boolean canWrite) {
 
-    static final Access NONE = new Access(false, false);
+	static final Access NONE = new Access(false, false);
 
-    static Access of(PermissionType type) {
-        return switch (type) {
-            case OWNER -> new Access(true, true);
-            case LECTURA -> new Access(true, false);
-        };
-    }
+	static Access of(PermissionType type) {
+		return switch (type) {
+			case OWNER -> new Access(true, true);
+			case LECTURA -> new Access(true, false);
+		};
+	}
 }

@@ -6,9 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.snippetsearcher.permissions.permission.PermissionRepository;
-import com.snippetsearcher.permissions.security.TestUsers;
 import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +18,9 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.snippetsearcher.permissions.permission.PermissionRepository;
+import com.snippetsearcher.permissions.security.TestUsers;
+
 // El requestId de cada pedido (el que manda Snippet Service, o uno nuevo) y
 // los logs de los cambios de permisos.
 @SpringBootTest
@@ -26,53 +28,42 @@ import org.springframework.test.web.servlet.MockMvc;
 @ExtendWith(OutputCaptureExtension.class)
 class ObservabilityTests {
 
-    @Autowired private MockMvc mvc;
+	@Autowired
+	private MockMvc mvc;
 
-    @Autowired private PermissionRepository repository;
+	@Autowired
+	private PermissionRepository repository;
 
-    @BeforeEach
-    void setUp() {
-        repository.deleteAll();
-    }
+	@BeforeEach
+	void setUp() {
+		repository.deleteAll();
+	}
 
-    @Test
-    void keepsTheRequestIdOfSnippetServiceOrCreatesOne() throws Exception {
-        mvc.perform(
-                        get("/permissions/snippets")
-                                .header("X-Request-Id", "del-snippet-service")
-                                .with(TestUsers.ana()))
-                .andExpect(header().string("X-Request-Id", "del-snippet-service"));
-        var created =
-                mvc.perform(get("/permissions/snippets").with(TestUsers.ana()))
-                        .andReturn()
-                        .getResponse()
-                        .getHeader("X-Request-Id");
-        assertThat(created).hasSize(36);
-    }
+	@Test
+	void keepsTheRequestIdOfSnippetServiceOrCreatesOne() throws Exception {
+		mvc.perform(get("/permissions/snippets").header("X-Request-Id", "del-snippet-service").with(TestUsers.ana()))
+				.andExpect(header().string("X-Request-Id", "del-snippet-service"));
+		var created = mvc.perform(get("/permissions/snippets").with(TestUsers.ana()))
+				.andReturn().getResponse().getHeader("X-Request-Id");
+		assertThat(created).hasSize(36);
+	}
 
-    // Un requestId vacío o demasiado largo no se usa: se crea uno nuevo.
-    @Test
-    void aBlankOrTooLongRequestIdIsReplaced() throws Exception {
-        for (var invalid : new String[] {" ", "x".repeat(101)}) {
-            var created =
-                    mvc.perform(
-                                    get("/permissions/snippets")
-                                            .header("X-Request-Id", invalid)
-                                            .with(TestUsers.ana()))
-                            .andReturn()
-                            .getResponse()
-                            .getHeader("X-Request-Id");
-            assertThat(created).hasSize(36).isNotEqualTo(invalid);
-        }
-    }
+	// Un requestId vacío o demasiado largo no se usa: se crea uno nuevo.
+	@Test
+	void aBlankOrTooLongRequestIdIsReplaced() throws Exception {
+		for (var invalid : new String[] {" ", "x".repeat(101)}) {
+			var created = mvc.perform(get("/permissions/snippets").header("X-Request-Id", invalid).with(TestUsers.ana()))
+					.andReturn().getResponse().getHeader("X-Request-Id");
+			assertThat(created).hasSize(36).isNotEqualTo(invalid);
+		}
+	}
 
-    @Test
-    void registeringAnOwnerIsLogged(CapturedOutput output) throws Exception {
-        var snippet = UUID.randomUUID();
+	@Test
+	void registeringAnOwnerIsLogged(CapturedOutput output) throws Exception {
+		var snippet = UUID.randomUUID();
 
-        mvc.perform(post("/permissions/{id}/owner", snippet).with(TestUsers.ana()))
-                .andExpect(status().isCreated());
+		mvc.perform(post("/permissions/{id}/owner", snippet).with(TestUsers.ana())).andExpect(status().isCreated());
 
-        assertThat(output).contains("owner registrado del snippet " + snippet);
-    }
+		assertThat(output).contains("owner registrado del snippet " + snippet);
+	}
 }
